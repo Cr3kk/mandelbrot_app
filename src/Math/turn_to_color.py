@@ -5,7 +5,7 @@ import numpy as np
 def count_to_image(input_array, max_iter):
     height, width = input_array.shape
     
-    is_odd = (input_array % 2) == 1
+    is_odd = (input_array % 2) == 0
     
     color = np.zeros((height, width, 3), dtype=np.uint8) # starts all pixels at value 0 (black i guess)
     color[is_odd] = 255 # odd numbers get 255 (white)
