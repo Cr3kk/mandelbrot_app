@@ -27,3 +27,6 @@ def iterations_label(root):
 
 def scale_label(root):
     return Label(root, text="scale: ")
+
+def presets_label(root):
+    return Label(root, text="Presets:")
