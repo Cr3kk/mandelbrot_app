@@ -11,7 +11,38 @@ root = Tk()
 root.title("Mandolbrot app")
 root.geometry(f"{width}x{height}")
 
-def main():    
+def main():
+    def run_command():
+        nonlocal x, y, scale, max_iter
+        x, y, scale, max_iter = get_values()
+        
+        mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
+        img.configure(data=count_to_image(mandolbrot_set), format="PPM") # sets the image using the converter function to get white and black
+        
+    def click_to_zoom_in(event):
+        nonlocal x, y, scale, max_iter
+         
+        x = ((event.x - 250) * scale) + x
+        y = ((250 - event.y) * scale) + y
+        
+        scale = scale / 2
+        
+        mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
+        img.configure(data=count_to_image(mandolbrot_set), format="PPM")
+        
+    def click_to_zoom_out(event):
+            nonlocal x, y, scale, max_iter
+             
+            x = ((event.x - 250) * scale) + x
+            y = ((250 - event.y) * scale) + y
+            
+            scale = scale * 2
+            
+            mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
+            img.configure(data=count_to_image(mandolbrot_set), format="PPM")
+        
+    x, y, scale, max_iter = 0, 0, 0.01, 400
+    
     # create assignment and place the label text in the window
     labels = info_label(root)
     labels.place(x=10, y=10, anchor="nw")
@@ -28,13 +59,8 @@ def main():
     img = PhotoImage(width=500, height=500)
     canvas.create_image(0, 0, image=img, anchor="nw")
     canvas.image = img 
-
-    def run_command():
-        x, y, scale, max_iter = get_values()
-        
-        mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
-        img.configure(data=count_to_image(mandolbrot_set, max_iter), format="PPM") # sets the image using the converter function to get white and black
-        
+    canvas.bind("<Button-1>", click_to_zoom_in)
+    canvas.bind("<Button-2>", click_to_zoom_out)
         
     # create the run button
     run_button = run_widget(root, run_command)
