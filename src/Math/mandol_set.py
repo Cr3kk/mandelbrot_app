@@ -14,8 +14,6 @@ import numpy as np
 
 # code after refactor
 def calculate_mandolbrot_set(x, y, scale, max_iter):
-    if max_iter % 2 == 0:
-        max_iter += 1
     value_range = np.arange(500) # creates a list for each pixel in the canvas size, which is hardcoded here, im too lazy to fix a variable to it
     zerod_range = (value_range - 250) * scale # puts the start in the top left point, does what def calc_zero_zero() used to do
     

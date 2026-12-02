@@ -35,8 +35,6 @@ def info_entry(root):
         iter.delete(0, END)
         iter.insert(0, str(new_iter))
                 
-                
-    
     return frame, get_values, set_values
 
 # creates each entry field 

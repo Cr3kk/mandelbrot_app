@@ -13,12 +13,24 @@ root.geometry(f"{width}x{height}")
 
 def main():
     def run_command():
-        nonlocal x, y, scale, max_iter
+        nonlocal x, y, scale, max_iter, choice
         x, y, scale, max_iter = get_values()
-        
-        
+        seleceted = choice.get()
+
         mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
-        img.configure(data=count_to_image(mandolbrot_set), format="PPM") # sets the image using the converter function to get white and black
+        if seleceted == "1":
+            img.configure(data=count_to_bw(mandolbrot_set, max_iter), format="PPM") 
+        elif seleceted == "2":
+            img.configure(data=count_to_rgb(mandolbrot_set, max_iter), format="PPM") 
+        elif seleceted == "3":
+            img.configure(data=count_to_ycm(mandolbrot_set, max_iter), format="PPM") 
+        elif seleceted == "4":
+            img.configure(data=count_to_lsd(mandolbrot_set, max_iter), format="PPM") 
+        else:
+            print("how")
+            
+        
+    # TODO implement the switching between coloring modes
         
     # during zooming in i learned that while the set may be a fractual, therefore having infinite detail, either floating point inprecision or some limitation, 
     # at a scale of around 5*10^-18 this stuff starts looking like a 8bit glitch or smth, with stretched pixels
@@ -32,8 +44,7 @@ def main():
         
         set_values(x, y, scale, max_iter)
         
-        mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
-        img.configure(data=count_to_image(mandolbrot_set), format="PPM")
+        run_command()
         
     def click_to_zoom_out(event):
             nonlocal x, y, scale, max_iter
@@ -45,8 +56,7 @@ def main():
             
             set_values(x, y, scale, max_iter)
             
-            mandolbrot_set = calculate_mandolbrot_set(x, y, scale, max_iter)
-            img.configure(data=count_to_image(mandolbrot_set), format="PPM")
+            run_command()
             
     def preset_changed(event):
         selection = event.widget.curselection()
@@ -74,7 +84,7 @@ def main():
 
     # draws the canvas on which the mandelbrot funciton is being drawn
     canvas = Canvas(root, height=500, width=500)    
-    canvas.place(x=15, y=165, anchor="nw")
+    canvas.place(x=15, y=200, anchor="nw")
 
     # creates an image to put onto the canvas at runtime, used at every button press and at runtime once
     img = PhotoImage(width=500, height=500)
@@ -85,20 +95,24 @@ def main():
         
     # TODO: comment
     presets_title = presets_label(root)
-    presets_title.place(x=400, y=15,anchor="nw")
+    presets_title.place(x=370, y=15,anchor="nw")
     presets_widget = preset_listbox(root)
     presets_widget.bind("<<ListboxSelect>>", preset_changed)
-    presets_widget.place(x=375, y=40,anchor="nw")
+    presets_widget.place(x=345, y=40,anchor="nw")
+    
+    colors_widget, choice = color_choice_frame(root, run_command)
+    colors_widget.place(x=215, y=138, anchor="nw")
     
     # create the run button
     run_button = run_widget(root, run_command)
-    run_button.place(x=10, y=125)
-
-    run_command()
+    run_button.place(x=35, y=145)
     
     #c reates exit button to close the programa
     exit_button = exit_widget(root)
-    exit_button.place(relx=1.0, rely=1.0, x=-10, y=-10, anchor="se")
+    exit_button.place(relx=1.0, rely=0.0, anchor="ne")
+    
+    choice.set("1")
+    run_command()
     mainloop()
 
 if __name__ == "__main__":
