@@ -14,6 +14,7 @@ from numba import njit, prange
 # i create the whole grid and run the function over the whole
 
 # code after refactor
+# This code is sub-optimal: because we used a numba optimazation thats's wayyyy faster
 # def calculate_mandolbrot_set(x, y, scale, max_iter):
 #     value_range = np.arange(500) # creates a list for each pixel in the canvas size, which is hardcoded here, im too lazy to fix a variable to it
 #     zerod_range = (value_range - 250) * scale # puts the start in the top left point, does what def calc_zero_zero() used to do
@@ -48,26 +49,26 @@ from numba import njit, prange
 #     return output_array
         
         
-
-@njit(parallel=True) 
+# njit used so that numba doesn't fall back on python code, but online converts compatibale code to computer code
+# This is the same for loop that we used in the beginning because numba is optimalized with for loops
+@njit(parallel=True)  # Used for parallel gpu processing
 def calculate_mandolbrot_set(x, y, scale, max_iter):
 
-    # if max_iter % 2 == 0:
-    #     max_iter += 1
-
-    # counter = np.zeros((401, 401))
     counter = np.empty((500, 500), dtype=np.int32)
     
     for j in prange(500):
         for i in prange(500):
 
+            # Same as zero point (top left)
             x_pixel = (i - 250) * scale + x
             y_pixel = (250 - j) * scale + y
 
+            # Starting points and counter
             a = 0.0
             b = 0.0
             count = 0
 
+            # It's only stopping when the stop conditions are reached
             while True:
 
                 f_a = a*a - b*b + x_pixel
@@ -82,9 +83,9 @@ def calculate_mandolbrot_set(x, y, scale, max_iter):
 
                 if distance >= 4 or count == max_iter:
                     break
-
+            # Tracks the counts per position
             counter[j, i] = count
-    print(counter)
+    
     return counter
 
 
