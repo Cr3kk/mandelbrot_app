@@ -5,12 +5,12 @@ import numpy as np
 def count_to_bw(input_array, max_iter):
     height, width = input_array.shape
     
-    escaped = (input_array == max_iter)
+    bounded = (input_array == max_iter)
     is_even = (input_array % 2) == 0
     
     color = np.zeros((height, width, 3), dtype=np.uint8) # starts all pixels at value 0 (black)
     color[is_even] = 255 # even numbers get 255 (white) BUG idk why even/odd and black/white are swapped, i think i changed something somewhere else, but it works
-    color[escaped] = 0 # if the process stays bounded, black
+    color[bounded] = 0 # if the process stays bounded, black
     
     header = f"P6\n{width} {height}\n255\n".encode()
     return header + color.tobytes()
