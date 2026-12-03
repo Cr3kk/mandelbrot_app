@@ -1,4 +1,5 @@
 import numpy as np
+from numba import njit, prange
 
 
 # the code at the bottom was my first attempt at making the code, but because of inefficient memory usage with how i define the lists, 
@@ -13,40 +14,80 @@ import numpy as np
 # i create the whole grid and run the function over the whole
 
 # code after refactor
-def calculate_mandolbrot_set(x, y, scale, max_iter):
-    value_range = np.arange(500) # creates a list for each pixel in the canvas size, which is hardcoded here, im too lazy to fix a variable to it
-    zerod_range = (value_range - 250) * scale # puts the start in the top left point, does what def calc_zero_zero() used to do
+# def calculate_mandolbrot_set(x, y, scale, max_iter):
+#     value_range = np.arange(500) # creates a list for each pixel in the canvas size, which is hardcoded here, im too lazy to fix a variable to it
+#     zerod_range = (value_range - 250) * scale # puts the start in the top left point, does what def calc_zero_zero() used to do
     
-    # creates two lists filled with 500 by 500 values equal to 1, as the starting grid
-    x_list, y_list = np.meshgrid(x + zerod_range, y - zerod_range)
-    # see the obsolete calculate_mandolbrot_number function, this is what replaces the original a and b definition as the real and imaginairy parts of the set 
-    # man fuck imaginariy functions, i had to watch a 30 minute video just to know wtf is going on, luckily 3blue1brown has a good video on this
-    a = np.zeros_like(x_list) # real part
-    b = np.zeros_like(y_list) # imaginairy part
+#     # creates two lists filled with 500 by 500 values equal to 1, as the starting grid
+#     x_list, y_list = np.meshgrid(x + zerod_range, y - zerod_range)
+#     # see the obsolete calculate_mandolbrot_number function, this is what replaces the original a and b definition as the real and imaginairy parts of the set 
+#     # man fuck imaginariy functions, i had to watch a 30 minute video just to know wtf is going on, luckily 3blue1brown has a good video on this
+#     a = np.zeros_like(x_list) # real part
+#     b = np.zeros_like(y_list) # imaginairy part
     
-    output_array = np.zeros(x_list.shape) # what will eventually be given as a return, replaces the counter in the bottom function of the old code
-    oob_tracker = np.ones(x_list.shape, dtype=bool) # tracks whether or not each pixel is within the distance < 2 requirement of the original function and exercise (oob = Out Of Bounds)
+#     output_array = np.zeros(x_list.shape) # what will eventually be given as a return, replaces the counter in the bottom function of the old code
+#     oob_tracker = np.ones(x_list.shape, dtype=bool) # tracks whether or not each pixel is within the distance < 2 requirement of the original function and exercise (oob = Out Of Bounds)
 
-    for i in range(max_iter):
-        # applies the function over a whole part, a being real and b being imaginairy, which i learned is possible today, gets rid of one for loop
-        f_a = (a*a - b*b + x_list)
-        f_b = (2*a*b + y_list)
+#     for i in range(max_iter):
+#         # applies the function over a whole part, a being real and b being imaginairy, which i learned is possible today, gets rid of one for loop
+#         f_a = (a*a - b*b + x_list)
+#         f_b = (2*a*b + y_list)
         
-        a = np.where(oob_tracker, f_a, a) # sets a to f_a, so with the funciton applied, unless the pixel is already out of bounds, then it just stays at a
-        b = np.where(oob_tracker, f_b, b)
+#         a = np.where(oob_tracker, f_a, a) # sets a to f_a, so with the funciton applied, unless the pixel is already out of bounds, then it just stays at a
+#         b = np.where(oob_tracker, f_b, b)
         
-        # TODO maybe replace the wierd inversion with a ! and not function and false rather than true
-        oob = oob_tracker & (a*a + b*b > 4) # does the same as the d (distance), but rather than preventing a new loop from forming, it just puts the oob_tracker to TODO:True for that pixel, which comes back in the two lines above this one, to prevent it from being updated
-        output_array[oob] = i # this is the magic of the mandolbrot number. It gets the current iteration we are on (here i, from the for loop, replaces the counter in the old function), and stores it in the output array when the number goes oob there
-        oob_tracker &= ~oob 
+#         # TODO maybe replace the wierd inversion with a ! and not function and false rather than true
+#         oob = oob_tracker & (a*a + b*b > 4) # does the same as the d (distance), but rather than preventing a new loop from forming, it just puts the oob_tracker to TODO:True for that pixel, which comes back in the two lines above this one, to prevent it from being updated
+#         output_array[oob] = i # this is the magic of the mandolbrot number. It gets the current iteration we are on (here i, from the for loop, replaces the counter in the old function), and stores it in the output array when the number goes oob there
+#         oob_tracker &= ~oob 
         
-        if not oob_tracker.any(): # forces out of the loop if all elements in the current array went out of bounds
-            break
+#         if not oob_tracker.any(): # forces out of the loop if all elements in the current array went out of bounds
+#             break
         
-    output_array[oob_tracker] = max_iter # some elements (most) might remain TODO:True at the end here, so we give it the max iterations value
-    return output_array
+#     output_array[oob_tracker] = max_iter # some elements (most) might remain TODO:True at the end here, so we give it the max iterations value
+#     return output_array
         
         
+
+@njit(parallel=True) 
+def calculate_mandolbrot_set(x, y, scale, max_iter):
+
+    # if max_iter % 2 == 0:
+    #     max_iter += 1
+
+    # counter = np.zeros((401, 401))
+    counter = np.empty((500, 500), dtype=np.int32)
+    
+    for j in prange(500):
+        for i in prange(500):
+
+            x_pixel = (i - 250) * scale + x
+            y_pixel = (250 - j) * scale + y
+
+            a = 0.0
+            b = 0.0
+            count = 0
+
+            while True:
+
+                f_a = a*a - b*b + x_pixel
+                f_b = 2*a*b + y_pixel
+
+                a = f_a
+                b = f_b
+
+                count += 1
+
+                distance = a*a + b*b
+
+                if distance >= 4 or count == max_iter:
+                    break
+
+            counter[j, i] = count
+    print(counter)
+    return counter
+
+
 
 
 # code before refactor
